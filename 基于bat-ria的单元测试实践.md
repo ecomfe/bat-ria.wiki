@@ -110,55 +110,55 @@ ListModel有个重要的逻辑是每个继承于该模块的子模块的构造�
 
         define(function (require) {
             beforeEach(function () {
-            //自定义断言
-            this.addMatchers({
-                toBeLager: function (num) {
-                    return this.actual > num;
-                },
-                //一个对象是另一个对象的子集
-                toBeContain: function (obj) {
-                    var flag = true;
-                    for (var p in obj) {
-                        if (obj[p] !== this.actual[p]) {
-                            return false;
+                //自定义断言
+                this.addMatchers({
+                    toBeLager: function (num) {
+                        return this.actual > num;
+                    },
+                    //一个对象是另一个对象的子集
+                    toBeContain: function (obj) {
+                        var flag = true;
+                        for (var p in obj) {
+                            if (obj[p] !== this.actual[p]) {
+                                return false;
+                            }
                         }
+                        return flag;
                     }
-                    return flag;
-                }
-            });
-
-            //因为不是正常的er环境，需要覆盖一些实现
-            var Model = require('er/Model');
-            var Observable = require('er/Observable');
-            var Action = require('er/Action');
-            var BatRiaListModel = require('bat-ria/mvc/ListModel');
-            var Deferred = require('er/Deferred');
-            var api = require('common/config').api;
-
-            Deferred.prototype.syncModeEnabled = true;//让ER运行在同步模式下，方便写断言
-
-            Action.prototype.createModel = function () {
-                return new Model();
-            }
-            Action.prototype.createView = function () {
-                var view = new Observable();
-                //mock view的方法
-                view.render = function () {};
-                view.get = function () {};
-                view.afterUpload = function () {};
-                view.showDlg = function () {};
-                view.refreshList = function () {};
-                view.renderTabAction = function () {};
-                return view;
-            }
-
-            //业务数据请求mock
-            spyOn(api, 'avatarKeywordPackSearch').andCallFake(function () {
-                return Deferred.resolved({
-                    "success" : true,
-                    "message" : 'avatarKeywordPackSearch',
-                    "result": {}
                 });
-            });
+
+                //因为不是正常的er环境，需要覆盖一些实现
+                var Model = require('er/Model');
+                var Observable = require('er/Observable');
+                var Action = require('er/Action');
+                var BatRiaListModel = require('bat-ria/mvc/ListModel');
+                var Deferred = require('er/Deferred');
+                var api = require('common/config').api;
+
+                Deferred.prototype.syncModeEnabled = true;//让ER运行在同步模式下，方便写断言
+
+                Action.prototype.createModel = function () {
+                    return new Model();
+                }
+                Action.prototype.createView = function () {
+                    var view = new Observable();
+                    //mock view的方法
+                    view.render = function () {};
+                    view.get = function () {};
+                    view.afterUpload = function () {};
+                    view.showDlg = function () {};
+                    view.refreshList = function () {};
+                    view.renderTabAction = function () {};
+                    return view;
+                }
+
+                //业务数据请求mock
+                spyOn(api, 'avatarKeywordPackSearch').andCallFake(function () {
+                    return Deferred.resolved({
+                        "success" : true,
+                        "message" : 'avatarKeywordPackSearch',
+                        "result": {}
+                    });
+                });
             });
         });
