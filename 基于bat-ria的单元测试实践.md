@@ -108,7 +108,6 @@ ListModel有个重要的逻辑是每个继承于该模块的子模块的构造�
 * 一些数据桩
 * ...
 
-    :::javascript
     define(function (require) {
     beforeEach(function () {
         //自定义断言
@@ -191,5 +190,4 @@ ListModel有个重要的逻辑是每个继承于该模块的子模块的构造�
             });
         });
     });
-
     });
