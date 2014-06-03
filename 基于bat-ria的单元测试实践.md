@@ -78,3 +78,10 @@ ListModel有个重要的逻辑是每个继承于该模块的子模块的构造�
 
 ### *Action.js的测试
 
+按照`ER3.0`的设计，'*Action'模块的职能是负责监视`*Model`和`*View`的变化，继而执行相应变化的逻辑。由于这个原因，`*Action`的单测逻辑大部分都是一些事件的监听、派发、调用`*Model`和`*View`相应api这些操作。
+
+下面以在某个业务端的一个编辑业务实体的一个action为例来说明
+
+和之前`*Model`一样，第一个单测还是断言是不是该实例是不是从`bat-ria`继承而来
+
+![](http://ecma.bdimg.com/adtest/78bba7bde5098b36bf268704d5a213dc.png)
