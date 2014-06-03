@@ -78,7 +78,7 @@ ListModel有个重要的逻辑是每个继承于该模块的子模块的构造�
 
 ### *Action.js的测试
 
-按照`ER3.0`的设计，'*Action'模块的职能是负责监视`*Model`和`*View`的变化，继而执行相应变化的逻辑。由于这个原因，`*Action`的单测逻辑大部分都是一些事件的监听、派发、调用`*Model`和`*View`相应api这些操作。
+按照`ER3.0`的设计，`*Action`模块的职能是负责监视`*Model`和`*View`的变化，继而执行相应变化的逻辑。由于这个原因，`*Action`的单测逻辑大部分都是一些事件的监听、派发、调用`*Model`和`*View`相应api这些操作。
 
 下面以在某个业务端的一个编辑业务实体的一个action为例来说明
 
@@ -90,6 +90,113 @@ ListModel有个重要的逻辑是每个继承于该模块的子模块的构造�
 
 如图上，该测试集的设置逻辑是实例化一个`*Action`实例，并调用它的`enter`方法开始它的生命周期，这样我们就可以写出想要的测试代码了。而在拆除阶段的逻辑是释放了该实例的内存，这样就保证了测试之间的实例都是互不干扰的。但实际上设置阶段的工作还不只这些，我把一些常规化的逻辑移到了之前提到过的`test/prepareSpec`里了，这个最后会讲。
 
-接下来是`*Action`的核心方法`initBehavior`的测试了。业务代码一般都会覆盖该方法从而实现自己的业务逻辑。基于`*Action`的职能，它负责`*Model`和`*View`的事件监听和相应的逻辑调用，因此我们的思路就是手动触发`*Model`和`*View`的相关事件，然后检查`*Action`监听这些事件后相应的逻辑有没有执行，还有参数是否正确。下图是该模块的`initBehavior`的测试代码：
+接下来是`*Action`的核心方法`initBehavior`的测试了。业务代码一般都会覆盖该方法从而实现自己的业务逻辑。基于`*Action`的职能，它负责`*Model`和`*View`的事件监听和相应的逻辑调用，因此我们的思路就是手动触发`*Model`和`*View`的相关事件，然后检查`*Action`监听这些事件后相应的逻辑有没有执行，执行的次数是否正确，以及参数是否正确。下图是该模块的`initBehavior`的测试代码：
 
 ![](http://ecma.bdimg.com/adtest/77a83d810489ce92280b76ad3e34ca25.png)
+
+这里解释下`spyOn`这个api，顾名思义，它的作用就像是一个间谍打入了这个方法的内部，从而为我们提供“情报”。在底层，其实是jasmine会修改我们的方法，在方法内部植入计数等一些逻辑，从而满足我们比较输入参数，输出结果，以及计算代码覆盖率等需求。这个在edp-test启动之后，打开那个测试站点页面，点击`debug`按钮都能看到。
+
+接下来的事情就简单了，我们可以根据源代码的逻辑，执行一些断言，比如方法调用与否，调用次数，输入参数等。至于被调用的方法是否正确，我们不用关心，因为这是其他模块应该做的(但是目前为止还没有针对`*View`的方法做测试)。
+
+这样，大部分`*Action`模块都可以这么来做，所以这样看来，业务模块的`*Model`和`*Action`模块执行单测是可行的。至于`*View`模块的单测，本文没有涉及，如果有同学有兴趣或者想法，欢迎补充。
+
+最后说明一下之前几次提到过的`test/prepareSpec`模块，它相当于是一个基于`bat-ria`的单测入口文件，其中大致包含以下几个工作：
+
+* 自定义断言
+* 给待测试`*Action`模块设置近似于真实ER环境的环境
+* 把环境设置到同步的环境，方便写单测`spec`
+* 一些数据桩
+* ...
+
+`/**
+ * 由于一些原因，需要在执行测试前准备一些环境，比如覆盖一些默认实现，统一在这里处理了
+ * 不过感觉这个文件还是有点奇怪，因为其本身并不是一个真正的测试文件，只是执行一些初始化，或许有更好的方案？
+ * 
+ * @file 执行测试前的准备工作
+ * @author wangdawei04
+ */
+
+define(function (require) {
+	beforeEach(function () {
+		//自定义断言
+		this.addMatchers({
+			toBeLager: function (num) {
+				return this.actual > num;
+			},
+            //一个对象是另一个对象的子集
+            toBeContain: function (obj) {
+                var flag = true;
+                for (var p in obj) {
+                    if (obj[p] !== this.actual[p]) {
+                        return false;
+                    }
+                }
+                return flag;
+            }
+		});
+
+		//因为不是正常的er环境，需要覆盖一些实现
+		var Model = require('er/Model');
+		var Observable = require('er/Observable');
+		var Action = require('er/Action');
+		var BatRiaListModel = require('bat-ria/mvc/ListModel');
+		var Deferred = require('er/Deferred');
+        var api = require('common/config').api;
+
+		Deferred.prototype.syncModeEnabled = true;//让ER运行在同步模式下，方便写断言
+
+		Action.prototype.createModel = function () {
+			return new Model();
+		}
+		Action.prototype.createView = function () {
+			var view = new Observable();
+            //mock view的方法
+            view.render = function () {};
+            view.get = function () {};
+            view.afterUpload = function () {};
+            view.showDlg = function () {};
+            view.refreshList = function () {};
+            view.renderTabAction = function () {};
+            return view;
+		}
+
+		//业务数据请求mock
+		spyOn(api, 'avatarKeywordPackSearch').andCallFake(function () {
+            return Deferred.resolved({
+                "success" : true,
+                "message" : 'avatarKeywordPackSearch',
+                "result": {}
+            });
+        });
+        spyOn(api, 'avatarKeywordPackList').andCallFake(function () {
+            return Deferred.resolved({
+                "pageNo" : 1,
+                "pageSize" : 10,
+                "orderBy" : 'id',
+                "order" : 'desc',
+                "totalCount" : 100,
+                "result" : [
+                    {
+                        "title": "奔驰E200", //关键词+查询编号
+                        "enableDownload": "true" //是否可以下载
+                    }
+                ]
+            });
+        });
+        spyOn(api, 'avatarPromotionUpdate').andCallFake(function () {
+            return Deferred.resolved({
+		        "success" : true,
+		        "message" : 'avatarPromotionUpdate',
+		        "result" : {}
+		    });
+        });
+        spyOn(api, 'avatarPromotionCreate').andCallFake(function () {
+            return Deferred.resolved({
+		        "success" : true,
+		        "message" : 'avatarPromotionCreate',
+		        "result" : {}
+		    });
+        });
+	});
+
+});`
