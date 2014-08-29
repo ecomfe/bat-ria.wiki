@@ -45,7 +45,8 @@
 {
     "id": 1,
     "name": "Steve Rogers",
-    "role": "Captain America"
+    "role": "Captain America",
+    ... // 还有 n 行
 }
 ```
 我们需要按编码规范去掉它们，像这样：
