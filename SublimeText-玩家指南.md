@@ -11,6 +11,7 @@
     "default_line_ending": "unix", // 换行符格式
     "ensure_newline_at_eof_on_save": true, // 文件最后保证有新行（保证不论如何合并文件都不会语法出错）
     "translate_tabs_to_spaces": true, // 自动将 tab 转换为空格
+    "tab_size": 4,
     "trim_trailing_white_space_on_save": true // 保存时删除所有行尾的连续空格
 }
 ```
