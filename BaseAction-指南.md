@@ -73,21 +73,91 @@ I'm a normal action.
 
 #### waitDialog
 
-* `waitDialog(option)`
-* `waitDialog(dialog, option)`
+* `waitDialog(options)`
+* `waitDialog(dialog, options)`
 
 将新创建的对话框或已指定对话框弹出，返回一个 `Promise` 对象，其状态在对话框触发 `ok` 事件时（点击确定）会成为 resolved，触发 `cancel` 事件时（点击取消）会成为 rejected。用来处理需要等待用户确认且内容比较复杂的弹框，并且方便组合到基于 Promise 的异步流程中。
+
+`dialog` - 已经初始化好的 `esui/Dialog` 实例。
+`options` - 传递给 `esui/Dialog` 的配置。其中重要的项有 `content` / `title`。
 
 例如在提交前触发确认，确认后返回：
 
 ```js
 // action
 this.view.waitDialog(options).done(function () {
-  return this.model.submitRequester(data);
+    return this.model.submitRequester(data);
 }).done(function () {
-  this.view.showToast('Succeeded!');
-  this.back('/ad/list');
+    this.view.showToast('Succeeded!');
+    this.back('/ad/list');
 }).fail(function () {
-  this.view.alert('Failed!');
+    this.view.alert('Failed!');
+});
+```
+
+#### showDialog
+
+* `waitDialog(options)`
+* `waitDialog(dialog, options)`
+
+将新创建的对话框或已指定对话框弹出，返回对话框实例。
+
+`dialog` - 已经初始化好的 `esui/Dialog` 实例。
+`options` - 传递给 `esui/Dialog` 的配置。其中重要的项有 `content` / `title`。除此之外，确定及取消时的处理函数需要通过 `options.onOk` 与 `options.onCanel` 传入。根据处理函数的返回值，对话框的关闭将会采取如下机制：
+
+* 若返回值为 `false`，不关闭。
+* 若返回值为 `mini-event/Event` 对象，如果调用过 `preventDefault` 方法，则不关闭。
+* 若返回值为 `Promise` 对象，则在 resolve 时关闭。
+
+在 View 中判断结果：
+```js
+// view
+this.showDialog(dialog, {
+    onOk: function () {
+        if (someCondition) {
+            return false; // 不关闭
+        }
+    }
+})
+```
+
+View 中抛出事件，在 Action 中处理逻辑：
+```js
+// view
+this.showDialog(dialog, {
+    onOk: function () {
+        return view.fire('confirm');
+    }
+});
+
+// action
+this.view.on('confirm', function (e) {
+    if (someCondition) {
+        e.preventDefault(); // 不关闭
+    }
+});
+```
+
+View 中抛出一个事件后续要进行异步操作（比如发请求进行数据验证），再决定是否关闭对话框：
+
+```js
+// view
+this.showDialog(dialog, {
+    onOk: function () {
+        var pending = new Deferred();
+        view.fire('confirm', {
+            pending: pending
+        });
+        return pending;
+    }
+});
+
+// action
+this.view.on('confirm', function (e) {
+    model.submitRequester().then(function () {
+        e.pending.resolve(); // 关闭
+    }, function () {
+        e.pending.reject(); // 不关闭
+    });
 });
 ```
